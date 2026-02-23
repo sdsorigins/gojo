@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JJK: Cursed Technique</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; font-family: 'Courier New', sans-serif; }
+    
+        #ui {
+            position: absolute;
+            top: 10%;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        h1 { 
+            font-size: 3rem; margin: 0; letter-spacing: 10px; 
+            font-weight: 900; 
+            text-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(to bottom, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        #technique-name { 
+            font-size: 1.2rem; color: #00ffff; margin-top: 15px; 
+            font-weight: bold; letter-spacing: 4px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Large Centered Camera Hub - Taller for Reel Context */
+        #video-container {
+            position: absolute;
+            bottom: 2%;
+            left: 18%;
+            transform: translateX(-50%) scaleX(-1);
+            width: 85vw;
+            max-width: 450px;
+            height: 42vh; 
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            z-index: 20;
+            background-color: #000; 
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,0,0,0.9);
+        }
+
+        video { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+        #output_canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+        #grain {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 5;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
+        }
+
+        /* Right-side finger command list */
+        #commands {
+            position: fixed;
+            right: 12px;
+            top: 12%;
+            width: 240px;
+            max-width: calc(30vw);
+            background: linear-gradient(135deg, rgba(10,10,10,0.6), rgba(30,30,30,0.4));
+            color: #fff;
+            padding: 14px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+            font-size: 13px;
+            line-height: 1.4;
+            pointer-events: auto;
+            z-index: 50;
+            backdrop-filter: blur(6px) saturate(120%);
+        }
+        #commands h3 { margin: 0 0 8px 0; font-size: 14px; color: #ffd700; }
+        #commands ul { margin: 0; padding: 0; list-style: none; }
+        #commands li { margin: 6px 0; display:flex; gap:8px; align-items:baseline; }
+        #commands .cmd { font-weight:700; color:#fff; width:120px; }
+        #commands .desc { color:#cbd5e1; font-weight:400; }
+        #commands .controls { margin-top:8px; display:flex; gap:8px; align-items:center; }
+        #commands button { pointer-events: auto; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.06); color:#fff; padding:6px 8px; border-radius:8px; cursor:pointer; }
+        #commands #preset-name { font-size:12px; color:#ffd; margin-left:6px; }
+        /* Mobile adjustments */
+        @media (max-width: 720px) {
+            h1 { font-size: 2rem; letter-spacing: 6px; }
+            #technique-name { font-size: 1rem; letter-spacing: 2px; margin-top: 8px; }
+            #video-container {
+                left: 50%;
+                bottom: 10%;
+                transform: translateX(-50%) scaleX(-1);
+                width: 95vw;
+                max-width: none;
+                height: 50vh;
+                border-radius: 14px;
+            }
+            #commands {
+                left: 50%;
+                right: auto;
+                transform: translateX(-50%);
+                top: auto;
+                bottom: 8px;
+                width: 92%;
+                max-width: none;
+                border-radius: 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                padding: 10px;
+                font-size: 13px;
+            }
+            /* Collapse long command list on small screens to save space */
+            #commands ul { display: none; }
+            #commands .controls { gap: 6px; }
+            body { overflow: auto; }
+        }
+        /* Playlist overlay */
+        #playlist-overlay {
+            display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 80px; z-index: 60;
+            width: 92%; max-width: 680px; background: rgba(6,6,6,0.9); color: #fff; padding: 10px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+            max-height: 50vh; overflow: auto;
+        }
+        #playlist-overlay ul { margin: 0; padding: 0; list-style: none; }
+        #playlist-overlay li { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between; align-items:center; }
+        #playlist-overlay a { color: #9fe7ff; text-decoration: none; }
+        #toggle-commands { display: none; }
+        @media (max-width: 720px) { #toggle-commands { display: inline-block; } }
+        /* Mini persistent controls (mobile friendly) */
+        #mini-controls {
+            position: fixed; left: 8px; bottom: 8px; z-index: 80; display:flex; gap:8px; align-items:center;
+            background: rgba(0,0,0,0.6); padding:6px; border-radius:10px; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        #mini-controls button { padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.03); color:#fff; cursor:pointer; }
+        @media (min-width: 721px) { #mini-controls { display: none; } }
+    </style>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <div id="grain"></div>
+
+    <div id="ui">
+        <h1>咒術迴戰</h1>
+        <div id="technique-name">CURSED ENERGY</div>
+    </div>
+
+    <div id="video-container">
+        <video class="input_video"></video>
+        <canvas id="output_canvas"></canvas>
+    </div>
+
+    <div id="commands">
+        <h3>Finger Commands</h3>
+        <ul>
+            <li><span class="cmd">Pinch</span><span class="desc">: Hollow Purple</span></li>
+            <li><span class="cmd">Index</span><span class="desc">: Red</span></li>
+            <li><span class="cmd">Index + Middle</span><span class="desc">: Infinite Void</span></li>
+            <li><span class="cmd">Index + Middle + Ring</span><span class="desc">: Blue</span></li>
+            <li><span class="cmd">All Fingers</span><span class="desc">: Malevolent Shrine</span></li>
+            <li><span class="cmd">Fist</span><span class="desc">: Pulse Blast</span></li>
+            <li><span class="cmd">Thumb Up</span><span class="desc">: Spark Flare</span></li>
+            <li><span class="cmd">Both Indexes</span><span class="desc">: Orbit</span></li>
+            <li><span class="cmd">Two-Hand Pinch</span><span class="desc">: Warp</span></li>
+            <li><span class="cmd">Index + Pinky</span><span class="desc">: Ghost</span></li>
+            <li><span class="cmd">Ring Only</span><span class="desc">: Wave</span></li>
+            <li><span class="cmd">Middle Only</span><span class="desc">: Flare</span></li>
+            <li><span class="cmd">Index + Ring</span><span class="desc">: Ripple</span></li>
+            <li><span class="cmd">Both Fists</span><span class="desc">: Storm</span></li>
+        </ul>
+        <div class="controls">
+            <button id="music-btn">Play Phonk</button>
+            <button id="op-btn">Play OP</button>
+            <button id="playlist-btn">Playlist</button>
+            <button id="toggle-commands">Show Commands</button>
+            <div id="preset-name">Preset: —</div>
+            <input id="music-upload" type="file" accept="audio/*" style="display:none" />
+            <button id="upload-btn">Upload Track</button>
+        </div>
+    </div>
+
+    <div id="playlist-overlay" role="dialog" aria-hidden="true">
+        <strong style="display:block;margin-bottom:6px">Fast Phonk Playlist</strong>
+        <ul id="playlist-list">
+        </ul>
+        <div style="text-align:right;margin-top:8px"><button id="close-playlist" style="padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.04);color:#fff;">Close</button></div>
+    </div>
+
+    <div id="mini-controls" aria-hidden="false">
+        <button id="mini-music">Play</button>
+        <button id="mini-op">OP</button>
+        <button id="mini-playlist">List</button>
+    </div>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // --- Scene & Rendering ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 55;
+
+    // detect mobile early for renderer config
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 720;
+    let renderer = new THREE.WebGLRenderer({ antialias: !isMobile, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1 : 2));
+    document.body.appendChild(renderer.domElement);
+
+    // Mobile detection and quality adjustments
+    const DEFAULT_COUNT = isMobile ? 6000 : 20000;
+    const COUNT = DEFAULT_COUNT;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), isMobile ? 0.8 : 1.5, 0.3, isMobile ? 0.6 : 0.85);
+    bloomPass.enabled = !isMobile; // disable heavy bloom on mobile by default
+    composer.addPass(bloomPass);
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(COUNT * 3);
+    const colors = new Float32Array(COUNT * 3);
+    const sizes = new Float32Array(COUNT);
+    
+    const targetPositions = new Float32Array(COUNT * 3);
+    const targetColors = new Float32Array(COUNT * 3);
+    const targetSizes = new Float32Array(COUNT);
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    const particles = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.3, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    scene.add(particles);
+
+    // Active render count (can be reduced on slow devices)
+    let activeCount = COUNT;
+    geometry.setDrawRange(0, activeCount);
+
+    // Performance measurement to auto-scale `activeCount`
+    const frameTimes = [];
+    const frameSampleSize = 30;
+    let lastFrameTime = performance.now();
+
+    // Create an attractor sprite for clap/hand markers
+    const spriteCanvas = document.createElement('canvas'); spriteCanvas.width = spriteCanvas.height = 128;
+    const sctx = spriteCanvas.getContext('2d');
+    const grad = sctx.createRadialGradient(64,64,8,64,64,64);
+    grad.addColorStop(0,'rgba(255,240,220,1)'); grad.addColorStop(0.2,'rgba(255,200,150,0.9)'); grad.addColorStop(0.5,'rgba(200,120,255,0.45)'); grad.addColorStop(1,'rgba(0,0,0,0)');
+    sctx.fillStyle = grad; sctx.fillRect(0,0,128,128);
+    const spriteTex = new THREE.CanvasTexture(spriteCanvas);
+    const spriteMat = new THREE.SpriteMaterial({ map: spriteTex, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+    const attractorSprite = new THREE.Sprite(spriteMat);
+    attractorSprite.scale.set(24,24,1); attractorSprite.visible = true; scene.add(attractorSprite);
+
+    // Initialize particle buffers so the field is visible immediately and avoids collapsing to origin
+    for (let i = 0; i < COUNT; i++) {
+        const ix = i * 3;
+        positions[ix] = (Math.random() - 0.5) * 60;
+        positions[ix + 1] = (Math.random() - 0.5) * 40;
+        positions[ix + 2] = (Math.random() - 0.5) * 80;
+        colors[ix] = 0.05 + Math.random() * 0.2;
+        colors[ix + 1] = 0.05 + Math.random() * 0.2;
+        colors[ix + 2] = 0.08 + Math.random() * 0.3;
+        sizes[i] = 0.2 + Math.random() * 0.6;
+    }
+    particles.geometry.attributes.position.needsUpdate = true;
+    particles.geometry.attributes.color.needsUpdate = true;
+    particles.geometry.attributes.size.needsUpdate = true;
+
+    // Technique Functions 
+    function getRed(i) {
+        if(i < COUNT * 0.1) {
+            const r = Math.random() * 9;
+            const theta = Math.random() * 6.28; const phi = Math.acos(2 * Math.random() - 1);
+            return { x: r * Math.sin(phi) * Math.cos(theta), y: r * Math.sin(phi) * Math.sin(theta), z: r * Math.cos(phi), r: 3, g: 0.1, b: 0.1, s: 2.5 };
+        } else {
+            const armCount = 3; const t = (i / COUNT); 
+            const angle = t * 15 + ((i % armCount) * (Math.PI * 2 / armCount));
+            const radius = 2 + (t * 40); 
+            return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), z: (Math.random() - 0.5) * (10 * t), r: 0.8, g: 0, b: 0, s: 1.0 };
+        }
+    }
+
+    function getBlue(i) {
+        if(i < COUNT * 0.1) {
+            const r = Math.random() * 9;
+            const theta = Math.random() * 6.28; const phi = Math.acos(2 * Math.random() - 1);
+            return { x: r * Math.sin(phi) * Math.cos(theta), y: r * Math.sin(phi) * Math.sin(theta), z: r * Math.cos(phi), r: 0.1, g: 0.5, b: 3, s: 2.5 };
+        } else {
+            const armCount = 3; const t = (i / COUNT); 
+            const angle = t * 15 + ((i % armCount) * (Math.PI * 2 / armCount));
+            const radius = 2 + (t * 40); 
+            return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), z: (Math.random() - 0.5) * (10 * t), r: 0, g: 0.2, b: 0.8, s: 1.0 };
+        }
+    }
+
+    function getVoid(i) {
+        if (i < COUNT * 0.15) {
+            const angle = Math.random() * Math.PI * 2;
+            return { x: 26 * Math.cos(angle), y: 26 * Math.sin(angle), z: (Math.random()-0.5) * 1, r: 1, g: 1, b: 1, s: 2.5 };
+        } else {
+            const radius = 30 + Math.random() * 90;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            return { x: radius * Math.sin(phi) * Math.cos(theta), y: radius * Math.sin(phi) * Math.sin(theta), z: radius * Math.cos(phi), r: 0.1, g: 0.6, b: 1.0, s: 0.7 };
+        }
+    }
+
+    function getPurple(i) {
+        if (Math.random() > 0.8) return { x: (Math.random() - 0.5) * 100, y: (Math.random() - 0.5) * 100, z: (Math.random() - 0.5) * 100, r: 0.5, g: 0.5, b: 0.7, s: 0.8 };
+        const r = 20; const theta = Math.random() * Math.PI * 2; const phi = Math.acos(2 * Math.random() - 1);
+        return { x: r * Math.sin(phi) * Math.cos(theta), y: r * Math.sin(phi) * Math.sin(theta), z: r * Math.cos(phi), r: 0.6, g: 0.5, b: 1.0, s: 2.5 };
+    }
+
+    function getShrine(i) {
+        const total = COUNT;
+        if (i < total * 0.3) return { x: (Math.random()-0.5)*80, y: -15, z: (Math.random()-0.5)*80, r: 0.4, g: 0, b: 0, s: 0.8 };
+        else if (i < total * 0.4) {
+            const px = ((i%4)<2?1:-1)*12; const pz = ((i%4)%2==0?1:-1)*8;
+            return { x: px+(Math.random()-0.5)*2, y: -15+Math.random()*30, z: pz+(Math.random()-0.5)*2, r: 0.2, g: 0.2, b: 0.2, s: 0.6 };
+        } else if (i < total * 0.6) {
+            const t = Math.random() * Math.PI * 2; const rad = Math.random() * 30;
+            const curve = Math.pow(rad/30, 2) * 10; 
+            return { x: rad*Math.cos(t), y: 15 - curve + (Math.random()*2), z: rad*Math.sin(t)*0.6, r: 0.6, g: 0, b: 0, s: 0.6 };
+        } else return { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, s: 0 };
+    }
+
+    // Additional effect generators (9 new effects to reach 15 total)
+    function getSpark(i) {
+        if (i < COUNT * 0.06) {
+            const a = Math.random() * Math.PI * 2; const r = 6 + Math.random() * 12;
+            return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.6, z: (Math.random()-0.5)*6, r: 1.0, g: 0.75, b: 0.2, s: 2.2 };
+        }
+        return { x: (Math.random()-0.5)*60, y: (Math.random()-0.5)*40, z: (Math.random()-0.5)*60, r: 0.2, g: 0.15, b: 0.05, s: 0.5 };
+    }
+
+    function getPulse(i) {
+        const t = (i / COUNT);
+        const ring = Math.floor((i % 50) / 10);
+        const radius = 8 + ring * 6 + Math.sin(i * 0.1) * 2;
+        const theta = Math.random() * Math.PI * 2;
+        return { x: radius * Math.cos(theta), y: radius * Math.sin(theta), z: Math.sin(i*0.01)*8, r: 0.9, g: 0.6, b: 0.95, s: 1.6 };
+    }
+
+    function getOrbit(i) {
+        const arm = i % 6; const t = (i / COUNT) * Math.PI * 8;
+        const radius = 6 + (arm * 3) + Math.sin(t) * 4;
+        const angle = t + arm * (Math.PI/3);
+        return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius * 0.6, z: (i%3)-1.5, r: 0.2, g: 0.7, b: 1.0, s: 1.1 };
+    }
+
+    function getFlare(i) {
+        if (i < COUNT * 0.08) {
+            const a = Math.random() * Math.PI * 2; const rr = 4 + Math.random()*20;
+            return { x: Math.cos(a)*rr, y: Math.abs(Math.sin(a))*rr*1.4 - 2, z: (Math.random()-0.5)*8, r: 1.0, g: 0.35, b: 0.8, s: 2.6 };
+        }
+        return { x: (Math.random()-0.5)*90, y: (Math.random()-0.5)*50, z: (Math.random()-0.5)*90, r: 0.1, g: 0.05, b: 0.05, s: 0.4 };
+    }
+
+    function getStorm(i) {
+        const theta = Math.random() * Math.PI * 2; const r = 20 + Math.random()*80;
+        return { x: Math.cos(theta)*r, y: Math.sin(theta)*r*0.7, z: (Math.random()-0.5)*120, r: 0.2, g: 0.5, b: 1.0, s: 0.9 };
+    }
+
+    function getRipple(i) {
+        const ring = Math.floor(i / 600);
+        const radius = 6 + (ring * 10) + (Math.sin(i*0.02) * 6);
+        const angle = (i/COUNT) * Math.PI * 8;
+        return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius * 0.4, z: Math.cos(i*0.01)*6, r: 0.6, g: 0.9, b: 0.9, s: 0.7 };
+    }
+
+    function getWarp(i) {
+        if (i < COUNT * 0.06) {
+            const a = Math.random() * Math.PI * 2; const rr = 30 + Math.random()*40;
+            return { x: Math.cos(a)*rr, y: Math.sin(a)*rr, z: (Math.random()-0.5)*200, r: 0.7, g: 0.2, b: 0.9, s: 1.8 };
+        }
+        return { x: (Math.random()-0.5)*400, y: (Math.random()-0.5)*200, z: (Math.random()-0.5)*400, r: 0.05, g: 0.04, b: 0.06, s: 0.3 };
+    }
+
+    function getGhost(i) {
+        return { x: (Math.random()-0.5)*30, y: (Math.random()-0.5)*30, z: (Math.random()-0.5)*30, r: 0.7, g: 0.85, b: 1.0, s: 0.4 };
+    }
+
+    function getWave(i) {
+        const t = (i / COUNT) * Math.PI * 6;
+        const x = (i % 800) * 0.08 - 30;
+        return { x: x, y: Math.sin(t) * 12, z: Math.cos(t*0.5)*8, r: 0.2, g: 1.0, b: 0.6, s: 1.0 };
+    }
+
+    // Hand Tracking
+    let currentTech = 'neutral';
+    let shakeIntensity = 0;
+    const videoElement = document.querySelector('.input_video');
+    const canvasElement = document.getElementById('output_canvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    let glowColor = '#00ffff';
+    const techColorMap = {
+        neutral: {r:0.05,g:0.05,b:0.1},
+        red: {r:1,g:0.2,b:0.2},
+        blue: {r:0.4,g:0.85,b:1.0},
+        purple: {r:0.6,g:0.2,b:1.0},
+        shrine: {r:1,g:0.2,b:0.2},
+        void: {r:0.2,g:1,b:1},
+        spark: {r:1,g:0.85,b:0.3},
+        pulse: {r:1,g:0.4,b:1},
+        orbit: {r:0.3,g:0.9,b:1},
+        flare: {r:1,g:0.4,b:0.7},
+        storm: {r:0.5,g:0.7,b:1},
+        ripple: {r:0.5,g:1,b:0.95},
+        warp: {r:0.6,g:0.35,b:0.95},
+        ghost: {r:0.8,g:0.95,b:1},
+        wave: {r:0.45,g:1,b:0.7}
+    };
+
+    let handAttractors = [];
+    let mergedAttractor = null;
+    // 3D control state
+    let rotationTarget = { x: 0, y: 0, z: 0 };
+    let currentRotation = { x: 0, y: 0, z: 0 };
+    let depthOffset = 0;
+    let lastAvgZ = 0;
+    let rotationLerp = isMobile ? 0.08 : 0.12;
+    const HAND_CENTER_LERP = isMobile ? 0.12 : 0.22;
+    const HAND_Z_LERP = isMobile ? 0.12 : 0.18;
+
+    // Smoothing state for hands
+    let prevHandInfos = [];
+    const handSmooth = (k, prev) => prev + (k - prev) * 0.25; // heavier smoothing
+
+    // Clap detection state
+    let lastPalmDist = null;
+    let lastClapAt = 0;
+    // Presets (10) for two-hand combos — tweak visuals and bloom
+    const presets = [
+        { name: 'Nullspace', bloom: 1.2, sizeMul: 1.0, attractionMul: 1.0 },
+        { name: 'Glass Rift', bloom: 2.8, sizeMul: 1.6, attractionMul: 1.4 },
+        { name: 'Eclipse', bloom: 3.6, sizeMul: 2.2, attractionMul: 1.8 },
+        { name: 'Phantom', bloom: 1.6, sizeMul: 0.9, attractionMul: 0.9 },
+        { name: 'Vortex', bloom: 2.2, sizeMul: 1.4, attractionMul: 1.6 },
+        { name: 'Shimmer', bloom: 1.8, sizeMul: 1.2, attractionMul: 1.0 },
+        { name: 'Thunder', bloom: 2.6, sizeMul: 1.8, attractionMul: 2.0 },
+        { name: 'Tide', bloom: 1.5, sizeMul: 1.0, attractionMul: 0.8 },
+        { name: 'Warp Core', bloom: 4.0, sizeMul: 2.6, attractionMul: 2.6 },
+        { name: 'Aurora', bloom: 2.0, sizeMul: 1.3, attractionMul: 1.2 }
+    ];
+
+    const presetMap = new Map();
+    // map common two-hand gesture combos to preset index
+    presetMap.set('index|index', 4); // Vortex
+    presetMap.set('pinch|pinch', 8); // Warp Core
+    presetMap.set('fist|fist', 6); // Thunder
+    presetMap.set('allFingers|allFingers', 2); // Eclipse
+    presetMap.set('thumbOnly|thumbOnly', 1); // Glass Rift
+    presetMap.set('index|pinch', 3);
+    presetMap.set('index|middleOnly', 5);
+    presetMap.set('indexPinky|indexPinky', 7);
+    presetMap.set('ringOnly|ringOnly', 9);
+    presetMap.set('indexRing|indexRing', 0);
+
+    let currentPreset = null;
+
+    function applyPreset(i) {
+        if (i == null) { currentPreset = null; document.getElementById('preset-name').innerText = 'Preset: —'; return; }
+        const p = presets[i];
+        currentPreset = p;
+        bloomPass.strength = p.bloom;
+        particles.material.size = 0.3 * p.sizeMul;
+        document.getElementById('preset-name').innerText = 'Preset: ' + p.name;
+    }
+
+    // Simple WebAudio phonk-style loop (lightweight, no external file)
+    let audioCtx, isPlaying = false, phonkInterval;
+    let opInterval = null, isOPPlaying = false;
+    function createPhonkLoop() {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const master = audioCtx.createGain(); master.gain.value = 0.28; master.connect(audioCtx.destination);
+
+        // bassline pattern (simple upbeat loop)
+        const bassNotes = [55, 55, 65, 55, 55, 82, 65, 55];
+        let step = 0;
+        function kick(time) {
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(60, time);
+            g.gain.setValueAtTime(1.0, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+            o.connect(g);
+            const comp = audioCtx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; g.connect(comp); comp.connect(master);
+            o.start(time); o.stop(time + 0.2);
+        }
+
+        function hiHat(time) {
+            const bufSize = 0.03 * audioCtx.sampleRate | 0;
+            const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.0025));
+            const src = audioCtx.createBufferSource(); src.buffer = buffer; const f = audioCtx.createBiquadFilter();
+            f.type = 'highpass'; f.frequency.value = 6000; src.connect(f); const g = audioCtx.createGain(); g.gain.value = 0.18; f.connect(g); g.connect(master);
+            src.start(time); src.stop(time + 0.05);
+        }
+
+        function snare(time) {
+            const bufSize = 0.06 * audioCtx.sampleRate | 0;
+            const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.004));
+            const src = audioCtx.createBufferSource(); src.buffer = buffer; const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; src.connect(f); const g = audioCtx.createGain(); g.gain.value = 0.6; f.connect(g); g.connect(master);
+            src.start(time); src.stop(time + 0.12);
+        }
+
+        function bass(time) {
+            const freq = bassNotes[step % bassNotes.length];
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, time);
+            g.gain.setValueAtTime(0.25, time); g.gain.linearRampToValueAtTime(0.0, time + 0.32);
+            const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
+            o.connect(lp); lp.connect(g); g.connect(master);
+            o.start(time); o.stop(time + 0.34);
+        }
+
+        // synth stab for melody
+        function stab(time) {
+            const o1 = audioCtx.createOscillator(); const o2 = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o1.type = 'triangle'; o2.type = 'sine';
+            o1.frequency.setValueAtTime(440 + Math.random() * 30 - 15, time);
+            o2.frequency.setValueAtTime(660, time);
+            g.gain.setValueAtTime(0.06, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.32);
+            const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500;
+            o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+            o1.start(time); o2.start(time); o1.stop(time + 0.36); o2.stop(time + 0.36);
+        }
+
+        const interval = 0.18; // faster upbeat pulse
+        phonkInterval = setInterval(() => {
+            const now = audioCtx.currentTime + 0.03;
+            // pattern: kick on 0,2; snare on 1,3; hi-hats every step
+            if (step % 4 === 0) kick(now);
+            if (step % 4 === 2) kick(now);
+            if (step % 4 === 1) snare(now);
+            if (step % 4 === 3) snare(now + 0.02);
+            hiHat(now);
+            if (step % 2 === 0) bass(now);
+            if (step % 8 === 0) stab(now + 0.02);
+            step = (step + 1) % 16;
+        }, interval * 1000);
+    }
+
+    function togglePhonk() {
+        if (!audioCtx) createPhonkLoop();
+        // Stop OP loop if running
+        if (isOPPlaying) {
+            if (opInterval) { clearInterval(opInterval); opInterval = null; }
+            isOPPlaying = false; document.getElementById('op-btn').innerText = 'Play OP';
+        }
+        if (!isPlaying) { audioCtx.resume(); isPlaying = true; document.getElementById('music-btn').innerText = 'Pause Phonk'; }
+        else { audioCtx.suspend(); isPlaying = false; document.getElementById('music-btn').innerText = 'Play Phonk'; }
+    }
+
+    // Lightweight in-browser "OP theme" loop (royalty-free procedural)
+    function createOPLoop() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // simple pattern: lead arpeggio + punchy kick + bright hats
+        const master = audioCtx.createGain(); master.gain.value = 0.32; master.connect(audioCtx.destination);
+        const leadNotes = [440, 523.25, 659.25, 880, 659.25, 523.25]; // A major-ish motif
+        let step = 0;
+        function opKick(time) {
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = 'square'; o.frequency.setValueAtTime(60, time);
+            g.gain.setValueAtTime(1.0, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+            o.connect(g); g.connect(master); o.start(time); o.stop(time + 0.16);
+        }
+        function opHat(time) {
+            const bufSize = 0.02 * audioCtx.sampleRate | 0;
+            const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufSize; i++) data[i] = (Math.random()*2-1) * Math.exp(-i/(audioCtx.sampleRate*0.002));
+            const src = audioCtx.createBufferSource(); src.buffer = buffer; const f = audioCtx.createBiquadFilter(); f.type='highpass'; f.frequency.value=5000;
+            const g = audioCtx.createGain(); g.gain.value = 0.18; src.connect(f); f.connect(g); g.connect(master); src.start(time); src.stop(time + 0.04);
+        }
+        function opLead(time) {
+            const note = leadNotes[step % leadNotes.length];
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(note * (Math.random() > 0.85 ? 2 : 1), time);
+            g.gain.setValueAtTime(0.08, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+            const filt = audioCtx.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value = 2400;
+            o.connect(filt); filt.connect(g); g.connect(master); o.start(time); o.stop(time + 0.3);
+        }
+
+        const interval = 220; // ms per step
+        opInterval = setInterval(() => {
+            const now = audioCtx.currentTime + 0.02;
+            if (step % 4 === 0) opKick(now);
+            if (step % 2 === 0) opHat(now);
+            if (step % 1 === 0) opLead(now);
+            step = (step + 1) % 16;
+        }, interval);
+    }
+
+    function toggleOP() {
+        // Stop phonk loop if running
+        if (isPlaying) {
+            if (phonkInterval) { clearInterval(phonkInterval); phonkInterval = null; }
+            isPlaying = false; document.getElementById('music-btn').innerText = 'Play Phonk';
+        }
+        if (!audioCtx) createOPLoop();
+        if (!isOPPlaying) { audioCtx.resume(); isOPPlaying = true; document.getElementById('op-btn').innerText = 'Pause OP'; }
+        else { if (opInterval) { clearInterval(opInterval); opInterval = null; } isOPPlaying = false; document.getElementById('op-btn').innerText = 'Play OP'; }
+    }
+
+    // Clap effect: big pulse + screen shake + particle burst
+    function triggerClapEffect(x, y, z) {
+        // big pulse: temporarily boost bloom and shake
+        const oldBloom = bloomPass.strength;
+        const oldGlow = glowColor;
+        const oldName = document.getElementById('technique-name').innerText;
+        bloomPass.strength = Math.max(oldBloom, 5.2);
+        glowColor = '#ffd1a3';
+        document.getElementById('technique-name').innerText = 'Celestial Bloom';
+        const oldShake = shakeIntensity;
+        shakeIntensity = Math.max(shakeIntensity, 1.6);
+
+        setTimeout(()=>{ bloomPass.strength = oldBloom; shakeIntensity = oldShake; glowColor = oldGlow; document.getElementById('technique-name').innerText = oldName; }, 1100);
+
+        // create a gentle outward bloom and color wash instead of shrine
+        const centerX = x || 0; const centerY = y || 0; const centerZ = z || 0;
+        for (let i=0;i<activeCount;i+=20) {
+            const ix = i*3;
+            const dx = positions[ix] - centerX + (Math.random()-0.5)*8;
+            const dy = positions[ix+1] - centerY + (Math.random()-0.5)*8;
+            const dz = positions[ix+2] - centerZ + (Math.random()-0.5)*12;
+            const dist = Math.sqrt(dx*dx + dy*dy + dz*dz) + 0.0001;
+            const push = 40 / (1 + dist * 0.06);
+            positions[ix] += dx/dist * push * 0.9;
+            positions[ix+1] += dy/dist * push * 0.9;
+            positions[ix+2] += dz/dist * push * 1.2;
+            targetColors[ix] = Math.min(1, targetColors[ix] + 0.6);
+            targetColors[ix+1] = Math.min(1, targetColors[ix+1] + 0.45);
+            targetColors[ix+2] = Math.min(1, targetColors[ix+2] + 0.35);
+            targetSizes[i] = Math.min(6, targetSizes[i] * 2.2 + 0.6);
+        }
+
+        // small audio flourish on clap
+        try {
+            if (!audioCtx) createPhonkLoop();
+            const t = audioCtx.currentTime;
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type='sawtooth'; o.frequency.setValueAtTime(1200, t);
+            g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            const f = audioCtx.createBiquadFilter(); f.type='highpass'; f.frequency.value = 800;
+            o.connect(f); f.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.24);
+        } catch(e) {}
+
+        // show attractor sprite at clap location (scene coords)
+        try {
+            attractorSprite.position.set(x || 0, y || 0, z || 0);
+            spriteMat.opacity = 1.0;
+            attractorSprite.scale.set(40,40,1);
+            let fadeT = 0;
+            const fade = () => {
+                fadeT += 1/60;
+                spriteMat.opacity = Math.max(0, 1.0 - fadeT * 1.4);
+                const s = 40 + fadeT * 160;
+                attractorSprite.scale.set(s, s, 1);
+                if (spriteMat.opacity > 0) requestAnimationFrame(fade);
+            };
+            requestAnimationFrame(fade);
+        } catch(e) {}
+    }
+
+    const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+    hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7 });
+
+    hands.onResults((results) => {
+        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        let detected = 'neutral';
+
+        const handInfos = [];
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length) {
+            for (let h = 0; h < results.multiHandLandmarks.length; h++) {
+                const lm = results.multiHandLandmarks[h];
+                drawConnectors(canvasCtx, lm, HAND_CONNECTIONS, {color: glowColor, lineWidth: 5});
+                drawLandmarks(canvasCtx, lm, {color: '#fff', lineWidth: 1, radius: 2});
+
+                const isUp = (t, p) => lm[t].y < lm[p].y;
+                const indexUp = isUp(8, 6);
+                const middleUp = isUp(12, 10);
+                const ringUp = isUp(16, 14);
+                const pinkyUp = isUp(20, 18);
+                const handedness = (results.multiHandedness && results.multiHandedness[h]) ? results.multiHandedness[h].label : 'Right';
+                const thumbExtended = handedness === 'Right' ? (lm[4].x < lm[3].x - 0.02) : (lm[4].x > lm[3].x + 0.02);
+                const pinch = Math.hypot(lm[8].x - lm[4].x, lm[8].y - lm[4].y);
+
+                const center = lm.reduce((s, v) => ({x: s.x + v.x, y: s.y + v.y}), {x:0,y:0});
+                center.x /= lm.length; center.y /= lm.length;
+
+                let gesture = 'neutral';
+                const upCount = [indexUp, middleUp, ringUp, pinkyUp].filter(Boolean).length + (thumbExtended ? 1 : 0);
+                if (pinch < 0.04) gesture = 'pinch';
+                else if (upCount === 0) gesture = 'fist';
+                else if (upCount === 1 && indexUp) gesture = 'index';
+                else if (upCount === 1 && middleUp) gesture = 'middleOnly';
+                else if (upCount === 1 && ringUp) gesture = 'ringOnly';
+                else if (upCount === 1 && pinkyUp) gesture = 'pinkyOnly';
+                else if (upCount === 1 && thumbExtended) gesture = 'thumbOnly';
+                else if (indexUp && middleUp && !ringUp) gesture = 'indexMiddle';
+                else if (indexUp && middleUp && ringUp && !pinkyUp) gesture = 'indexMiddleRing';
+                else if (indexUp && pinkyUp && !middleUp && !ringUp) gesture = 'indexPinky';
+                else if (indexUp && ringUp && !middleUp) gesture = 'indexRing';
+                else if (indexUp && middleUp && ringUp && pinkyUp) gesture = 'allFingers';
+
+                handInfos.push({handedness, gesture, centerX: center.x, centerY: center.y, lm});
+            }
+
+            // Apply smoothing to hand centers & store prevHandInfos
+            for (let i=0;i<handInfos.length;i++) {
+                const cur = handInfos[i];
+                const prev = prevHandInfos[i] || { centerX: cur.centerX, centerY: cur.centerY, z: (cur.lm.reduce((s,v)=>s+(v.z||0),0)/cur.lm.length) };
+                const avgZ = cur.lm.reduce((s,v)=>s+(v.z||0),0)/cur.lm.length;
+                cur.centerX = prevHandInfos[i] ? (prev.centerX + (cur.centerX - prev.centerX) * HAND_CENTER_LERP) : cur.centerX;
+                cur.centerY = prevHandInfos[i] ? (prev.centerY + (cur.centerY - prev.centerY) * HAND_CENTER_LERP) : cur.centerY;
+                cur.smoothedZ = prevHandInfos[i] ? (prev.z + (avgZ - prev.z) * HAND_Z_LERP) : avgZ;
+                prevHandInfos[i] = { centerX: cur.centerX, centerY: cur.centerY, z: cur.smoothedZ };
+            }
+
+            function mapSingle(gest) {
+                switch(gest) {
+                    case 'pinch': return 'purple';
+                    case 'index': return 'red';
+                    case 'indexMiddle': return 'void';
+                    case 'indexMiddleRing': return 'blue';
+                    case 'allFingers': return 'shrine';
+                    case 'fist': return 'pulse';
+                    case 'thumbOnly': return 'spark';
+                    case 'indexPinky': return 'ghost';
+                    case 'ringOnly': return 'wave';
+                    case 'middleOnly': return 'flare';
+                    case 'indexRing': return 'ripple';
+                    case 'pinkyOnly': return 'wave';
+                    default: return 'neutral';
+                }
+            }
+
+            if (handInfos.length === 2) {
+                const g0 = handInfos[0].gesture, g1 = handInfos[1].gesture;
+                const d = Math.hypot(handInfos[0].centerX - handInfos[1].centerX, handInfos[0].centerY - handInfos[1].centerY);
+                if (g0 === 'fist' && g1 === 'fist') detected = 'storm';
+                else if (g0 === 'index' && g1 === 'index') detected = 'orbit';
+                else if ((g0 === 'pinch' && g1 === 'pinch') || (d < 0.12 && (g0 === 'pinch' || g1 === 'pinch'))) detected = 'warp';
+                else if (g0 === 'allFingers' && g1 === 'allFingers') detected = 'shrine';
+                else detected = mapSingle(handInfos[0].gesture) !== 'neutral' ? mapSingle(handInfos[0].gesture) : mapSingle(handInfos[1].gesture);
+            } else {
+                detected = mapSingle(handInfos[0] ? handInfos[0].gesture : 'neutral');
+            }
+
+            // Build hand attractors in scene space (map normalized coords to scene coordinates)
+            // Two-hand preset mapping: apply a preset when a known combo is detected
+            if (handInfos.length === 2) {
+                const g0 = handInfos[0].gesture, g1 = handInfos[1].gesture;
+                const key = [g0, g1].sort().join('|');
+                const idx = presetMap.has(key) ? presetMap.get(key) : null;
+                applyPreset(idx);
+            } else {
+                applyPreset(null);
+            }
+
+            // Compute rotation target and depth based on hand orientation / position
+            if (handAttractors.length === 1) {
+                const h = handInfos[0];
+                const lm = h.lm;
+                // roll via vector between index mcp (5) and pinky mcp (17)
+                const a = lm[5], b = lm[17], w = lm[0];
+                const roll = Math.atan2(b.y - a.y, b.x - a.x);
+                rotationTarget.z = roll * -1.2;
+                rotationTarget.x = (h.centerY - 0.5) * 2.2;
+                rotationTarget.y = (h.centerX - 0.5) * -3.0;
+                const avgZ = lm.reduce((s,v)=>s+(v.z||0),0)/lm.length;
+                const targetDepth = -avgZ * 220;
+                depthOffset += (targetDepth - depthOffset) * 0.12;
+                lastAvgZ = avgZ;
+            } else if (handAttractors.length === 2) {
+                const midX = (handAttractors[0].x + handAttractors[1].x) * 0.5;
+                const midY = (handAttractors[0].y + handAttractors[1].y) * 0.5;
+                const dx = handAttractors[1].x - handAttractors[0].x;
+                const dy = handAttractors[1].y - handAttractors[0].y;
+                rotationTarget.z = Math.atan2(dy, dx) * 0.9;
+                rotationTarget.x = -midY * 0.02;
+                rotationTarget.y = -midX * 0.02;
+                const avgZ = (handAttractors[0].z + handAttractors[1].z) * 0.5;
+                const targetDepth = -avgZ * 180;
+                depthOffset += (targetDepth - depthOffset) * 0.08;
+                lastAvgZ = avgZ;
+            } else {
+                // relax back to neutral
+                rotationTarget.x *= 0.92; rotationTarget.y *= 0.92; rotationTarget.z *= 0.92;
+                depthOffset += (0 - depthOffset) * 0.06;
+            }
+
+            // Try to start audio automatically on first visible hand (may be blocked by browser)
+            try {
+                if (handInfos.length > 0) {
+                    if (!audioCtx) createPhonkLoop();
+                    if (audioCtx && !isPlaying) {
+                        audioCtx.resume().then(() => {
+                            isPlaying = true; document.getElementById('music-btn').innerText = 'Pause Phonk';
+                        }).catch(() => {
+                            // autoplay blocked — leave button for user interaction
+                        });
+                    }
+                }
+            } catch (e) {
+                // ignore audio errors
+            }
+            handAttractors = [];
+            mergedAttractor = null;
+            for (let hi = 0; hi < handInfos.length; hi++) {
+                const h = handInfos[hi];
+                const lm = h.lm;
+                const avgZ = lm.reduce((s,v)=>s+ (v.z||0), 0) / lm.length;
+                const sceneX = (h.centerX - 0.5) * 120; // horizontal span
+                const sceneY = -(h.centerY - 0.5) * 80; // invert y to scene
+                const sceneZ = (avgZ || 0) * 300; // depth multiplier
+                const tech = mapSingle(h.gesture);
+                const color = techColorMap[tech] || techColorMap.neutral;
+                let strength = 1.2;
+                if (h.gesture === 'pinch') strength = 3.0;
+                else if (h.gesture === 'fist') strength = 2.2;
+                else if (h.gesture === 'thumbOnly') strength = 1.4;
+                else if (h.gesture === 'index') strength = 1.6;
+                handAttractors.push({ x: sceneX, y: sceneY, z: sceneZ, strength, color, tech });
+            }
+
+            // If two hands are close, create a merged attractor (for combined effects)
+            if (handAttractors.length === 2) {
+                const dx = handInfos[0].centerX - handInfos[1].centerX;
+                const dy = handInfos[0].centerY - handInfos[1].centerY;
+                const d = Math.hypot(dx, dy);
+                if (d < 0.12) {
+                    const midX = (handAttractors[0].x + handAttractors[1].x) * 0.5;
+                    const midY = (handAttractors[0].y + handAttractors[1].y) * 0.5;
+                    const midZ = (handAttractors[0].z + handAttractors[1].z) * 0.5;
+                    const color = {
+                        r: (handAttractors[0].color.r + handAttractors[1].color.r) * 0.5,
+                        g: (handAttractors[0].color.g + handAttractors[1].color.g) * 0.5,
+                        b: (handAttractors[0].color.b + handAttractors[1].color.b) * 0.5
+                    };
+                    mergedAttractor = { x: midX, y: midY, z: midZ, strength: Math.max(handAttractors[0].strength, handAttractors[1].strength) * 2.2, color };
+                }
+                // Clap detection (visual): sudden fast closure between palms
+                // use wrist (landmark 0) distance between hands
+                try {
+                    const w0 = handInfos[0].lm[0];
+                    const w1 = handInfos[1].lm[0];
+                    const palmDist = Math.hypot(w0.x - w1.x, w0.y - w1.y);
+                    if (lastPalmDist !== null) {
+                        const dv = lastPalmDist - palmDist; // positive when closing
+                        const now = performance.now();
+                        if (dv > 0.08 && palmDist < 0.11 && (now - lastClapAt) > 600) {
+                            lastClapAt = now;
+                            // trigger clap effect
+                            triggerClapEffect(midX, midY, midZ);
+                            // resume audio if blocked
+                            try { if (audioCtx && !isPlaying) audioCtx.resume().then(()=>{ isPlaying=true; document.getElementById('music-btn').innerText='Pause Phonk'; }).catch(()=>{}); }
+                            catch(e){}
+                        }
+                    }
+                    lastPalmDist = palmDist;
+                } catch(e) {}
+            }
+        }
+        updateState(detected);
+    });
+
+    function updateState(tech) {
+        if(currentTech === tech) return;
+        currentTech = tech;
+        const nameEl = document.getElementById('technique-name');
+        shakeIntensity = tech !== 'neutral' ? 0.4 : 0;
+
+        if(tech === 'shrine') { glowColor = '#ff0000'; nameEl.innerText = "Domain Expansion: Malevolent Shrine"; bloomPass.strength = 2.5; }
+        else if(tech === 'purple') { glowColor = '#bb00ff'; nameEl.innerText = "Secret Technique: Hollow Purple"; bloomPass.strength = 4.0; }
+        else if(tech === 'void') { glowColor = '#00ffff'; nameEl.innerText = "Domain Expansion: Infinite Void"; bloomPass.strength = 2.0; }
+        else if(tech === 'red') { glowColor = '#ff3333'; nameEl.innerText = "Reverse Cursed Technique: Red"; bloomPass.strength = 2.5; }
+        else if(tech === 'blue') { glowColor = '#6bdcff'; nameEl.innerText = "Cursed Technique Lapse: Blue"; bloomPass.strength = 2.5; }
+        else if(tech === 'spark') { glowColor = '#ffd84d'; nameEl.innerText = "Spark Flare"; bloomPass.strength = 1.8; }
+        else if(tech === 'pulse') { glowColor = '#ff88ff'; nameEl.innerText = "Pulse Blast"; bloomPass.strength = 2.2; }
+        else if(tech === 'orbit') { glowColor = '#66f0ff'; nameEl.innerText = "Orbital Field"; bloomPass.strength = 2.0; }
+        else if(tech === 'flare') { glowColor = '#ff66aa'; nameEl.innerText = "Solar Flare"; bloomPass.strength = 3.0; }
+        else if(tech === 'storm') { glowColor = '#77aaff'; nameEl.innerText = "Tempest Storm"; bloomPass.strength = 1.6; }
+        else if(tech === 'ripple') { glowColor = '#88ffd1'; nameEl.innerText = "Aqua Ripple"; bloomPass.strength = 1.6; }
+        else if(tech === 'warp') { glowColor = '#b48eff'; nameEl.innerText = "Warp Rift"; bloomPass.strength = 3.6; }
+        else if(tech === 'ghost') { glowColor = '#cfefff'; nameEl.innerText = "Spectral Trace"; bloomPass.strength = 1.2; }
+        else if(tech === 'wave') { glowColor = '#7affb2'; nameEl.innerText = "Sine Wave"; bloomPass.strength = 1.4; }
+        else { glowColor = '#00ffff'; nameEl.innerText = "Neutral State"; bloomPass.strength = 1.0; }
+
+        for(let i=0; i<activeCount; i++) {
+            let p;
+            if(tech === 'neutral') {
+                if(i < COUNT * 0.05) {
+                    const r = 15 + Math.random()*20; const t = Math.random()*6.28; const ph = Math.random()*3.14;
+                    p = { x: r*Math.sin(ph)*Math.cos(t), y: r*Math.sin(ph)*Math.sin(t), z: r*Math.cos(ph), r: 0.1, g: 0.1, b: 0.2, s: 0.4 };
+                } else p = { x:0, y:0, z:0, r:0, g:0, b:0, s:0 };
+            }
+            else if(tech === 'red') p = getRed(i);
+            else if(tech === 'blue') p = getBlue(i);
+            else if(tech === 'void') p = getVoid(i);
+            else if(tech === 'purple') p = getPurple(i);
+            else if(tech === 'shrine') p = getShrine(i);
+            else if(tech === 'spark') p = getSpark(i);
+            else if(tech === 'pulse') p = getPulse(i);
+            else if(tech === 'orbit') p = getOrbit(i);
+            else if(tech === 'flare') p = getFlare(i);
+            else if(tech === 'storm') p = getStorm(i);
+            else if(tech === 'ripple') p = getRipple(i);
+            else if(tech === 'warp') p = getWarp(i);
+            else if(tech === 'ghost') p = getGhost(i);
+            else if(tech === 'wave') p = getWave(i);
+            
+            targetPositions[i*3] = p.x; targetPositions[i*3+1] = p.y; targetPositions[i*3+2] = p.z;
+            targetColors[i*3] = p.r; targetColors[i*3+1] = p.g; targetColors[i*3+2] = p.b;
+            targetSizes[i] = p.s;
+        }
+    }
+
+    const cameraUtils = new Camera(videoElement, {
+        onFrame: async () => {
+            canvasElement.width = videoElement.videoWidth;
+            canvasElement.height = videoElement.videoHeight;
+            await hands.send({image: videoElement});
+        }, width: 640, height: 480
+    });
+    cameraUtils.start();
+
+    // Ensure neutral targets are populated at start so particles have targets
+    updateState('neutral');
+
+    // UI bindings
+    document.getElementById('music-btn').addEventListener('click', togglePhonk);
+    document.getElementById('op-btn').addEventListener('click', toggleOP);
+    document.getElementById('upload-btn').addEventListener('click', ()=>document.getElementById('music-upload').click());
+    document.getElementById('music-upload').addEventListener('change', async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const data = await f.arrayBuffer(); const buf = await audioCtx.decodeAudioData(data);
+            if (phonkInterval) { clearInterval(phonkInterval); phonkInterval = null; }
+            const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true; const g = audioCtx.createGain(); g.gain.value = 0.7; src.connect(g); g.connect(audioCtx.destination); src.start();
+            isPlaying = true; document.getElementById('music-btn').innerText='Pause Phonk';
+        } catch (err) { console.warn('audio load failed', err); }
+    });
+
+    // Playlist + UI toggle handling
+    const playlist = [
+        { title: 'DJ Smokey — Atomic (fast phonk)', url: 'https://www.youtube.com/results?search_query=DJ+Smokey+Atomic+phonk' },
+        { title: 'Soudiere — Crackhead', url: 'https://soundcloud.com/search?q=soudiere%20crackhead' },
+        { title: 'Mythic Mob — Night Run', url: 'https://www.youtube.com/results?search_query=Mythic+Mob+Night+Run+phonk' },
+        { title: 'Flexin N Finessin (fast phonk)', url: 'https://www.youtube.com/results?search_query=Flexin+N+Finessin+phonk' },
+        { title: 'Kaito — Blitz', url: 'https://soundcloud.com/search?q=Kaito+Blitz+phonk' }
+    ];
+
+    const playlistBtn = document.getElementById('playlist-btn');
+    const playlistOverlay = document.getElementById('playlist-overlay');
+    const playlistList = document.getElementById('playlist-list');
+    const closePlaylist = document.getElementById('close-playlist');
+
+    function populatePlaylist() {
+        playlistList.innerHTML = '';
+        playlist.forEach((p, i) => {
+            const li = document.createElement('li');
+            const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.innerText = p.title;
+            const openBtn = document.createElement('button'); openBtn.innerText = 'Open'; openBtn.style.marginLeft = '12px'; openBtn.addEventListener('click', () => window.open(p.url, '_blank'));
+            li.appendChild(a); li.appendChild(openBtn); playlistList.appendChild(li);
+        });
+    }
+
+    playlistBtn.addEventListener('click', () => {
+        populatePlaylist(); playlistOverlay.style.display = 'block'; playlistOverlay.setAttribute('aria-hidden', 'false');
+    });
+    closePlaylist.addEventListener('click', () => { playlistOverlay.style.display = 'none'; playlistOverlay.setAttribute('aria-hidden', 'true'); });
+
+    // Mobile command toggle: show/hide the command list on small screens
+    const toggleCmdBtn = document.getElementById('toggle-commands');
+    const commandsList = document.querySelector('#commands ul');
+    let cmdVisible = false;
+    toggleCmdBtn.addEventListener('click', () => {
+        cmdVisible = !cmdVisible;
+        commandsList.style.display = cmdVisible ? 'block' : 'none';
+        toggleCmdBtn.innerText = cmdVisible ? 'Hide Commands' : 'Show Commands';
+    });
+
+    // Mobile detection indicator for quick troubleshooting
+    const mobileIndicator = document.createElement('div');
+    mobileIndicator.style.position = 'fixed'; mobileIndicator.style.left = '8px'; mobileIndicator.style.bottom = '8px'; mobileIndicator.style.zIndex = '70';
+    mobileIndicator.style.padding = '6px 8px'; mobileIndicator.style.background = 'rgba(0,0,0,0.5)'; mobileIndicator.style.color = '#9fe7ff'; mobileIndicator.style.borderRadius = '8px';
+    mobileIndicator.style.fontSize = '12px'; mobileIndicator.innerText = isMobile ? 'Mobile: true' : 'Mobile: false';
+    document.body.appendChild(mobileIndicator);
+
+    // Mini controls wiring (mirrors main controls for compact mobile UX)
+    const miniMusic = document.getElementById('mini-music');
+    const miniOp = document.getElementById('mini-op');
+    const miniPlaylist = document.getElementById('mini-playlist');
+    function syncMiniButtons() {
+        miniMusic.innerText = isPlaying ? 'Pause' : 'Play';
+        miniOp.innerText = isOPPlaying ? 'PauseOP' : 'OP';
+    }
+    miniMusic.addEventListener('click', () => { document.getElementById('music-btn').click(); syncMiniButtons(); });
+    miniOp.addEventListener('click', () => { document.getElementById('op-btn').click(); syncMiniButtons(); });
+    miniPlaylist.addEventListener('click', () => { document.getElementById('playlist-btn').click(); });
+    // Keep mini buttons in sync if state changes elsewhere
+    const origTogglePhonk = togglePhonk;
+    window.togglePhonk = function() { origTogglePhonk(); syncMiniButtons(); };
+    // initialize sync
+    syncMiniButtons();
+
+    // Animation
+    function animate() {
+        requestAnimationFrame(animate);
+        
+        if (shakeIntensity > 0) {
+            renderer.domElement.style.transform = `translate(${(Math.random()-0.5)*shakeIntensity*40}px, ${(Math.random()-0.5)*shakeIntensity*40}px)`;
+        } else {
+            renderer.domElement.style.transform = 'translate(0,0)';
+        }
+
+        const pos = particles.geometry.attributes.position.array;
+        const col = particles.geometry.attributes.color.array;
+        const siz = particles.geometry.attributes.size.array;
+
+        // update only active particles for performance
+        for(let i=0; i<activeCount; i++) {
+            const ix = i*3;
+            pos[ix] += (targetPositions[ix] - pos[ix]) * 0.1;
+            pos[ix+1] += (targetPositions[ix+1] - pos[ix+1]) * 0.1;
+            pos[ix+2] += (targetPositions[ix+2] - pos[ix+2]) * 0.1;
+            col[ix] += (targetColors[ix] - col[ix]) * 0.1;
+            col[ix+1] += (targetColors[ix+1] - col[ix+1]) * 0.1;
+            col[ix+2] += (targetColors[ix+2] - col[ix+2]) * 0.1;
+        }
+        for(let i=0; i<activeCount; i++) siz[i] += (targetSizes[i] - siz[i]) * 0.1;
+
+        // Apply 3D hand attractors (per-particle influence)
+        if (handAttractors.length > 0 || mergedAttractor) {
+            for (let i = 0; i < activeCount; i++) {
+                const ix = i * 3;
+                let px = pos[ix], py = pos[ix+1], pz = pos[ix+2];
+                let cr = col[ix], cg = col[ix+1], cb = col[ix+2];
+
+                if (mergedAttractor) {
+                    const dx = mergedAttractor.x - px;
+                    const dy = mergedAttractor.y - py;
+                    const dz = mergedAttractor.z - pz;
+                    const dist2 = dx*dx + dy*dy + dz*dz + 0.0001;
+                    const w = mergedAttractor.strength / (1 + dist2 * 0.02);
+                    px += dx * w * 0.06;
+                    py += dy * w * 0.06;
+                    pz += dz * w * 0.06;
+                    cr += (mergedAttractor.color.r - cr) * w * 0.02;
+                    cg += (mergedAttractor.color.g - cg) * w * 0.02;
+                    cb += (mergedAttractor.color.b - cb) * w * 0.02;
+                    siz[i] += (1.0 + w * 3.0 - siz[i]) * 0.02;
+                }
+
+                for (let a = 0; a < handAttractors.length; a++) {
+                    const A = handAttractors[a];
+                    const dx = A.x - px;
+                    const dy = A.y - py;
+                    const dz = A.z - pz;
+                    const dist2 = dx*dx + dy*dy + dz*dz + 0.0001;
+                    const w = A.strength / (1 + dist2 * 0.03);
+                    px += dx * w * 0.045;
+                    py += dy * w * 0.045;
+                    pz += dz * w * 0.045;
+                    cr += (A.color.r - cr) * w * 0.01;
+                    cg += (A.color.g - cg) * w * 0.01;
+                    cb += (A.color.b - cb) * w * 0.01;
+                    siz[i] += (1.0 + w * 1.6 - siz[i]) * 0.01;
+                }
+
+                pos[ix] = px; pos[ix+1] = py; pos[ix+2] = pz;
+                col[ix] = cr; col[ix+1] = cg; col[ix+2] = cb;
+            }
+        }
+
+        // measure frame times and auto-scale activeCount during first few frames
+        const now = performance.now();
+        const dt = now - lastFrameTime; lastFrameTime = now;
+        if (frameTimes.length < frameSampleSize) frameTimes.push(dt);
+        if (frameTimes.length === frameSampleSize) {
+            const avg = frameTimes.reduce((s,v)=>s+v,0)/frameTimes.length;
+            let newActive = COUNT;
+            if (avg > 50) newActive = Math.max(2000, Math.floor(COUNT / 16));
+            else if (avg > 33) newActive = Math.max(4000, Math.floor(COUNT / 8));
+            else if (avg > 22) newActive = Math.max(8000, Math.floor(COUNT / 4));
+            else newActive = COUNT;
+            if (newActive !== activeCount) {
+                activeCount = newActive;
+                geometry.setDrawRange(0, activeCount);
+            }
+            // push sentinel to avoid repeating
+            frameTimes.push(99999);
+        }
+
+        particles.geometry.attributes.position.needsUpdate = true;
+        particles.geometry.attributes.color.needsUpdate = true;
+        particles.geometry.attributes.size.needsUpdate = true;
+        
+        // UPDATED ROTATION LOGIC: Different behaviors per technique
+        if (currentTech === 'red') {
+            particles.rotation.z -= 0.1;
+        } else if (currentTech === 'blue') {
+            particles.rotation.z += 0.1;
+        } else if (currentTech === 'purple') {
+            particles.rotation.z += 0.2;
+            particles.rotation.y += 0.05;
+        } else if (currentTech === 'warp') {
+            particles.rotation.z += 0.9;
+            particles.rotation.y += 0.3;
+        } else if (currentTech === 'pulse') {
+            particles.rotation.y += 0.4;
+            particles.rotation.x += Math.sin(Date.now() * 0.006) * 0.08;
+        } else if (currentTech === 'spark') {
+            particles.rotation.z += 0.6;
+            particles.rotation.x += 0.05;
+        } else if (currentTech === 'storm') {
+            particles.rotation.z += 0.5;
+            particles.rotation.y += 0.2;
+        } else if (currentTech === 'orbit') {
+            particles.rotation.y += 0.15;
+            particles.rotation.z += 0.05;
+        } else if (currentTech === 'ripple') {
+            particles.rotation.x += 0.08;
+            particles.rotation.z += 0.02;
+        } else if (currentTech === 'ghost') {
+            particles.rotation.y += 0.01;
+            particles.rotation.x -= 0.01;
+        } else if (currentTech === 'wave') {
+            particles.rotation.y += 0.05;
+            particles.rotation.x += Math.sin(Date.now() * 0.003) * 0.02;
+        } else if (currentTech === 'shrine') {
+            // FORCE UPRIGHT: Reset and freeze all rotations
+            particles.rotation.set(0, 0, 0);
+        } else {
+            // Default Neutral rotation
+            particles.rotation.y += 0.005;
+        }
+
+        // Smoothly apply hand-driven rotation (adds on top of technique motion)
+        currentRotation.x += (rotationTarget.x - currentRotation.x) * rotationLerp;
+        currentRotation.y += (rotationTarget.y - currentRotation.y) * rotationLerp;
+        currentRotation.z += (rotationTarget.z - currentRotation.z) * rotationLerp;
+
+        // Blend particle rotation toward the hand-driven rotation
+        particles.rotation.x += (currentRotation.x - particles.rotation.x) * 0.12;
+        particles.rotation.y += (currentRotation.y - particles.rotation.y) * 0.12;
+        particles.rotation.z += (currentRotation.z - particles.rotation.z) * 0.12;
+
+        // Move particle cloud forward/back based on depthOffset (from hand z)
+        particles.position.z += (depthOffset - particles.position.z) * 0.06;
+
+        composer.render();
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        composer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+</body>
+</html>
