@@ -405,6 +405,24 @@
         return { x: x, y: Math.sin(t) * 12, z: Math.cos(t*0.5)*8, r: 0.2, g: 1.0, b: 0.6, s: 1.0 };
     }
 
+    // Map technique names to their generator functions for dynamic blending
+    const techGenerators = {
+        red: getRed,
+        blue: getBlue,
+        void: getVoid,
+        purple: getPurple,
+        shrine: getShrine,
+        spark: getSpark,
+        pulse: getPulse,
+        orbit: getOrbit,
+        flare: getFlare,
+        storm: getStorm,
+        ripple: getRipple,
+        warp: getWarp,
+        ghost: getGhost,
+        wave: getWave
+    };
+
     // Hand Tracking
     let currentTech = 'neutral';
     let shakeIntensity = 0;
@@ -764,7 +782,16 @@
                 else if (g0 === 'index' && g1 === 'index') detected = 'orbit';
                 else if ((g0 === 'pinch' && g1 === 'pinch') || (d < 0.12 && (g0 === 'pinch' || g1 === 'pinch'))) detected = 'warp';
                 else if (g0 === 'allFingers' && g1 === 'allFingers') detected = 'shrine';
-                else detected = mapSingle(handInfos[0].gesture) !== 'neutral' ? mapSingle(handInfos[0].gesture) : mapSingle(handInfos[1].gesture);
+                else {
+                    // If both hands have distinct non-neutral techniques, create a fusion technique
+                    const t0 = mapSingle(handInfos[0].gesture);
+                    const t1 = mapSingle(handInfos[1].gesture);
+                    if (t0 !== 'neutral' && t1 !== 'neutral' && t0 !== t1) {
+                        detected = 'fusion:' + t0 + '+' + t1;
+                    } else {
+                        detected = t0 !== 'neutral' ? t0 : t1;
+                    }
+                }
             } else {
                 detected = mapSingle(handInfos[0] ? handInfos[0].gesture : 'neutral');
             }
@@ -892,6 +919,48 @@
         currentTech = tech;
         const nameEl = document.getElementById('technique-name');
         shakeIntensity = tech !== 'neutral' ? 0.4 : 0;
+
+        // Fusion handling: dynamically blend two technique generators
+        if (tech && tech.indexOf('fusion:') === 0) {
+            try {
+                const parts = tech.split(':')[1].split('+');
+                const a = parts[0], b = parts[1];
+                const ga = techGenerators[a] || null;
+                const gb = techGenerators[b] || null;
+                // visual label and bloom mix
+                nameEl.innerText = `Fusion: ${a.toUpperCase()} + ${b.toUpperCase()}`;
+                const pa = presets.find(p=>p.name.toLowerCase().includes(a)) || null;
+                const pb = presets.find(p=>p.name.toLowerCase().includes(b)) || null;
+                bloomPass.strength = Math.min(6, (pa?pa.bloom:1) + (pb?pb.bloom:1));
+                // blended glow color (average)
+                const ca = techColorMap[a] || techColorMap.neutral;
+                const cb = techColorMap[b] || techColorMap.neutral;
+                const r = Math.floor(((ca.r + cb.r) * 0.5) * 255);
+                const g = Math.floor(((ca.g + cb.g) * 0.5) * 255);
+                const bcol = Math.floor(((ca.b + cb.b) * 0.5) * 255);
+                glowColor = `rgb(${r},${g},${bcol})`;
+
+                // generate blended targets per particle
+                for(let i=0;i<activeCount;i++) {
+                    const fa = ga ? ga(i) : { x:0,y:0,z:0,r:0,g:0,b:0,s:0 };
+                    const fb = gb ? gb(i) : { x:0,y:0,z:0,r:0,g:0,b:0,s:0 };
+                    const blend = 0.5;
+                    const px = fa.x * blend + fb.x * (1-blend);
+                    const py = fa.y * blend + fb.y * (1-blend);
+                    const pz = fa.z * blend + fb.z * (1-blend);
+                    const pr = fa.r * blend + fb.r * (1-blend);
+                    const pg = fa.g * blend + fb.g * (1-blend);
+                    const pbv = fa.b * blend + fb.b * (1-blend);
+                    const ps = fa.s * blend + fb.s * (1-blend);
+                    targetPositions[i*3] = px; targetPositions[i*3+1] = py; targetPositions[i*3+2] = pz;
+                    targetColors[i*3] = pr; targetColors[i*3+1] = pg; targetColors[i*3+2] = pbv;
+                    targetSizes[i] = ps;
+                }
+                return;
+            } catch(e) {
+                // fall through to regular handling on error
+            }
+        }
 
         if(tech === 'shrine') { glowColor = '#ff0000'; nameEl.innerText = "Domain Expansion: Malevolent Shrine"; bloomPass.strength = 2.5; }
         else if(tech === 'purple') { glowColor = '#bb00ff'; nameEl.innerText = "Secret Technique: Hollow Purple"; bloomPass.strength = 4.0; }
