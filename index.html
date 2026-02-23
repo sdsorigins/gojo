@@ -405,6 +405,43 @@
         return { x: x, y: Math.sin(t) * 12, z: Math.cos(t*0.5)*8, r: 0.2, g: 1.0, b: 0.6, s: 1.0 };
     }
 
+    // Beyblade-inspired techniques
+    function getPegasus(i) {
+        const t = (i / COUNT) * Math.PI * 10;
+        const radius = 8 + (i % 200) * 0.15 + Math.sin(t) * 3;
+        const angle = t + (i * 0.002);
+        return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius * 0.4, z: Math.sin(t * 0.3) * 12, r: 0.3, g: 0.95, b: 1.0, s: 1.4 };
+    }
+
+    function getSagittarius(i) {
+        if (i < COUNT * 0.12) {
+            const a = Math.random() * Math.PI * 2; const rr = 12 + Math.random() * 40;
+            return { x: Math.cos(a)*rr, y: Math.sin(a)*rr*0.6, z: (Math.random()-0.5)*60, r: 1.0, g: 0.7, b: 0.2, s: 2.0 };
+        }
+        return { x: (Math.random()-0.5)*100, y: (Math.random()-0.5)*60, z: (Math.random()-0.5)*100, r: 0.05, g: 0.05, b: 0.02, s: 0.3 };
+    }
+
+    function getMetalFury(i) {
+        const ix = Math.floor(i / 100); const cluster = ix % 8;
+        const angle = (cluster / 8) * Math.PI * 2 + (i * 0.0001); const r = 15 + Math.sin(i * 0.005) * 10;
+        return { x: Math.cos(angle)*r + (Math.random()-0.5)*8, y: Math.sin(angle)*r*0.5 + (Math.random()-0.5)*4, z: Math.cos(i*0.002)*20, r: 0.7, g: 0.7, b: 0.9, s: 1.2 };
+    }
+
+    function getLeoAssault(i) {
+        if (i < COUNT * 0.08) {
+            const a = Math.random() * Math.PI * 2; const rr = 6 + Math.random() * 18;
+            return { x: Math.cos(a)*rr, y: Math.abs(Math.sin(a))*rr*1.2, z: (Math.random()-0.5)*14, r: 1.0, g: 0.65, b: 0.1, s: 2.4 };
+        }
+        const t = (i / COUNT); const radius = 2 + (t * 40);
+        return { x: Math.cos(t*12) * radius, y: Math.sin(t*12) * radius * 0.5, z: Math.sin(i*0.01)*10, r: 0.6, g: 0.4, b: 0.0, s: 0.8 };
+    }
+
+    function getKingsCrown(i) {
+        const armCount = 6; const armIndex = i % armCount; const t = (i / COUNT) * Math.PI * 12;
+        const baseAngle = (armIndex / armCount) * Math.PI * 2; const radius = 12 + Math.sin(t) * 8;
+        return { x: Math.cos(baseAngle + t*0.3) * radius, y: Math.sin(baseAngle + t*0.3) * radius * 0.3, z: Math.cos(t*0.5)*10, r: 0.9, g: 0.7, b: 1.0, s: 1.5 };
+    }
+
     // Map technique names to their generator functions for dynamic blending
     const techGenerators = {
         red: getRed,
@@ -420,7 +457,12 @@
         ripple: getRipple,
         warp: getWarp,
         ghost: getGhost,
-        wave: getWave
+        wave: getWave,
+        pegasus: getPegasus,
+        sagittarius: getSagittarius,
+        metalfury: getMetalFury,
+        leoassault: getLeoAssault,
+        kingscrown: getKingsCrown
     };
 
     // Hand Tracking
@@ -445,7 +487,12 @@
         ripple: {r:0.5,g:1,b:0.95},
         warp: {r:0.6,g:0.35,b:0.95},
         ghost: {r:0.8,g:0.95,b:1},
-        wave: {r:0.45,g:1,b:0.7}
+        wave: {r:0.45,g:1,b:0.7},
+        pegasus: {r:0.3,g:0.95,b:1.0},
+        sagittarius: {r:1.0,g:0.7,b:0.2},
+        metalfury: {r:0.7,g:0.7,b:0.9},
+        leoassault: {r:1.0,g:0.65,b:0.1},
+        kingscrown: {r:0.9,g:0.7,b:1.0}
     };
 
     let handAttractors = [];
@@ -759,11 +806,11 @@
 
             function mapSingle(gest) {
                 switch(gest) {
-                    case 'pinch': return 'purple';
-                    case 'index': return 'red';
-                    case 'indexMiddle': return 'void';
-                    case 'indexMiddleRing': return 'blue';
-                    case 'allFingers': return 'shrine';
+                    case 'pinch': return 'pegasus';
+                    case 'index': return 'sagittarius';
+                    case 'indexMiddle': return 'metalfury';
+                    case 'indexMiddleRing': return 'leoassault';
+                    case 'allFingers': return 'kingscrown';
                     case 'fist': return 'pulse';
                     case 'thumbOnly': return 'spark';
                     case 'indexPinky': return 'ghost';
@@ -963,6 +1010,11 @@
         }
 
         if(tech === 'shrine') { glowColor = '#ff0000'; nameEl.innerText = "Domain Expansion: Malevolent Shrine"; bloomPass.strength = 2.5; }
+        else if(tech === 'pegasus') { glowColor = '#4ff0ff'; nameEl.innerText = "Pegasus Attack: Swift Spiral"; bloomPass.strength = 2.4; }
+        else if(tech === 'sagittarius') { glowColor = '#ffb421'; nameEl.innerText = "Sagittarius: Arrow Barrage"; bloomPass.strength = 2.8; }
+        else if(tech === 'metalfury') { glowColor = '#b4b4e6'; nameEl.innerText = "Metal Fury: Chaos Storm"; bloomPass.strength = 3.2; }
+        else if(tech === 'leoassault') { glowColor = '#ffad1f'; nameEl.innerText = "Leo Assault: Golden Roar"; bloomPass.strength = 3.4; }
+        else if(tech === 'kingscrown') { glowColor = '#e67fff'; nameEl.innerText = "King's Crown: Regal Force"; bloomPass.strength = 3.6; }
         else if(tech === 'purple') { glowColor = '#bb00ff'; nameEl.innerText = "Secret Technique: Hollow Purple"; bloomPass.strength = 4.0; }
         else if(tech === 'void') { glowColor = '#00ffff'; nameEl.innerText = "Domain Expansion: Infinite Void"; bloomPass.strength = 2.0; }
         else if(tech === 'red') { glowColor = '#ff3333'; nameEl.innerText = "Reverse Cursed Technique: Red"; bloomPass.strength = 2.5; }
@@ -977,7 +1029,6 @@
         else if(tech === 'ghost') { glowColor = '#cfefff'; nameEl.innerText = "Spectral Trace"; bloomPass.strength = 1.2; }
         else if(tech === 'wave') { glowColor = '#7affb2'; nameEl.innerText = "Sine Wave"; bloomPass.strength = 1.4; }
         else { glowColor = '#00ffff'; nameEl.innerText = "Neutral State"; bloomPass.strength = 1.0; }
-
         for(let i=0; i<activeCount; i++) {
             let p;
             if(tech === 'neutral') {
@@ -1000,6 +1051,11 @@
             else if(tech === 'warp') p = getWarp(i);
             else if(tech === 'ghost') p = getGhost(i);
             else if(tech === 'wave') p = getWave(i);
+            else if(tech === 'pegasus') p = getPegasus(i);
+            else if(tech === 'sagittarius') p = getSagittarius(i);
+            else if(tech === 'metalfury') p = getMetalFury(i);
+            else if(tech === 'leoassault') p = getLeoAssault(i);
+            else if(tech === 'kingscrown') p = getKingsCrown(i);
             
             targetPositions[i*3] = p.x; targetPositions[i*3+1] = p.y; targetPositions[i*3+2] = p.z;
             targetColors[i*3] = p.r; targetColors[i*3+1] = p.g; targetColors[i*3+2] = p.b;
